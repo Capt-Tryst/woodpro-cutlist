@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WoodPro Cut-List — Precision Sheet &amp; Lumber Optimizer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🪵</span>
+      <div>
+        <h1>WoodPro <span class="brand-sub">Cut-List &amp; Lumber Optimizer</span></h1>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="segmented" role="group" aria-label="Unit system">
+        <button type="button" class="seg-btn active" data-unit="in">Inches (1/16")</button>
+        <button type="button" class="seg-btn" data-unit="mm">Metric (mm)</button>
+      </div>
+
+      <label class="kerf-control" title="Saw blade kerf width">
+        <span>Blade Kerf</span>
+        <input type="text" id="kerfInput" value="1/8&quot;" />
+      </label>
+
+      <button type="button" id="btnPrint" class="btn btn-secondary" title="Print clean shop-floor cut sheet or save as PDF">
+        🖨️ Print Shop Sheet
+      </button>
+
+      <button type="button" id="btnOfflineDownload" class="btn btn-secondary hidden" title="Download self-contained offline HTML app">
+        💾 Offline App
+      </button>
+
+      <button type="button" id="btnProStatus" class="btn btn-pro">
+        🔓 Unlock Pro ($24)
+      </button>
+    </div>
+  </header>
+
+  <nav class="mode-tabs no-print" aria-label="Calculator modes">
+    <button type="button" class="tab-btn active" data-tab="sheet">📐 Sheet Goods (2D)</button>
+    <button type="button" class="tab-btn" data-tab="linear">📏 Boards &amp; Lumber (1D)</button>
+    <button type="button" class="tab-btn" data-tab="boardfoot">🧮 Board-Foot &amp; Cost</button>
+    <div class="tab-spacer"></div>
+    <div class="preset-bar">
+      <label for="presetSelect">Load Sample:</label>
+      <select id="presetSelect">
+        <option value="">-- Choose Preset --</option>
+        <option value="bookshelf">Shop Bookshelf (4×8 Plywood)</option>
+        <option value="cabinet">Base Cabinet + Offcut</option>
+        <option value="workbench">2×4 Garage Workbench (1D)</option>
+      </select>
+    </div>
+  </nav>
+
+  <!-- Print-only header -->
+  <div class="print-header print-only">
+    <h1 id="printProjectTitle">WoodPro Shop Cut-Sheet</h1>
+    <p id="printMeta"></p>
+  </div>
+
+  <main class="workspace">
+    <!-- TAB 1: 2D SHEET GOODS -->
+    <section id="tab-sheet" class="tab-panel active">
+      <div class="split-layout">
+        <aside class="input-col no-print">
+          <div class="card">
+            <div class="card-head">
+              <h2>1. Stock Sheets &amp; Offcuts</h2>
+              <button type="button" id="btnAddSheet" class="btn btn-sm">+ Add Sheet</button>
+            </div>
+            <p class="hint">Check <strong>Scrap</strong> on leftover pieces—the optimizer uses scrap first before cutting fresh sheets.</p>
+            <div id="stockSheetsList" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>2. Project Parts</h2>
+              <button type="button" id="btnAddPart" class="btn btn-sm">+ Add Part</button>
+            </div>
+            <p class="hint" id="partsHint">Enter fractions like <code>12 3/4</code> or decimals like <code>12.75</code>. Lock grain for visible faces.</p>
+            <div id="partsList" class="item-list"></div>
+          </div>
+
+          <div id="freeTierBanner" class="upgrade-banner hidden">
+            <span><strong>Free Tier Limit:</strong> Free mode supports up to <strong>1 sheet</strong> and <strong>8 part rows</strong>.</span>
+            <button type="button" class="btn btn-pro btn-sm" id="btnBannerUnlock">Unlock Unlimited ($24 one-time)</button>
+          </div>
+        </aside>
+
+        <section class="output-col">
+          <div id="sheetSummary" class="kpi-grid"></div>
+          <div id="sheetUnplaced" class="alert-box hidden"></div>
+          <div id="sheetDiagrams" class="diagrams-stack"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: 1D LINEAR BOARDS -->
+    <section id="tab-linear" class="tab-panel">
+      <div class="split-layout">
+        <aside class="input-col no-print">
+          <div class="card">
+            <div class="card-head">
+              <h2>1. Stock Boards</h2>
+              <button type="button" id="btnAddBoard" class="btn btn-sm">+ Add Board</button>
+            </div>
+            <div id="stockBoardsList" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>2. Linear Cuts</h2>
+              <button type="button" id="btnAddLinearCut" class="btn btn-sm">+ Add Cut</button>
+            </div>
+            <div id="linearCutsList" class="item-list"></div>
+          </div>
+        </aside>
+
+        <section class="output-col">
+          <div id="linearSummary" class="kpi-grid"></div>
+          <div id="linearUnplaced" class="alert-box hidden"></div>
+          <div id="linearDiagrams" class="diagrams-stack"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 3: BOARD-FOOT & COST ESTIMATOR -->
+    <section id="tab-boardfoot" class="tab-panel">
+      <div class="bf-layout">
+        <div class="card">
+          <div class="card-head">
+            <h2>Hardwood Board-Foot Tally &amp; Quote</h2>
+            <button type="button" id="btnAddBfRow" class="btn btn-sm no-print">+ Add Lumber Line</button>
+          </div>
+          <p class="hint">Formula: <code>(Thickness" × Width" × Length") ÷ 144 × Qty</code> (in inches). Use <code>4/4 = 1"</code>, <code>6/4 = 1.5"</code>, <code>8/4 = 2"</code> for rough-sawn lumber.</p>
+          <div id="bfRows" class="bf-list"></div>
+          <div class="bf-extras no-print">
+            <label>
+              <span>Waste / Milling Allowance (%)</span>
+              <input type="number" id="bfWastePct" value="15" min="0" max="100" />
+            </label>
+            <label>
+              <span>Hardware, Glue &amp; Finish ($)</span>
+              <input type="number" id="bfHardwareCost" value="35" min="0" step="1" />
+            </label>
+          </div>
+        </div>
+        <div id="bfSummary" class="kpi-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PRO UNLOCK MODAL -->
+  <div id="proModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+    <div class="modal">
+      <button type="button" class="modal-close" id="btnCloseModal" aria-label="Close">×</button>
+      <h2 id="proModalTitle">WoodPro — One-Time Pro Unlock</h2>
+      <p class="modal-sub">No subscription. Works offline on any computer, tablet, or phone.</p>
+
+      <ul class="pro-features">
+        <li>✅ <strong>Unlimited</strong> sheets, boards, and project parts</li>
+        <li>✅ <strong>Multi-Sheet &amp; Offcut</strong> optimization for full jobs</li>
+        <li>✅ <strong>1-Click Printable Shop Sheet</strong> (clean PDF cut diagrams)</li>
+        <li>✅ <strong>Download Offline Shop Edition</strong> (single HTML file—yours forever)</li>
+        <li>✅ <strong>One-Time Purchase</strong> — no subscriptions, works offline</li>
+      </ul>
+
+      <div id="proUnlockForm">
+        <label class="code-label" for="licenseKeyInput">Already have a Pro code from your email?</label>
+        <div class="code-row">
+          <input type="text" id="licenseKeyInput" placeholder="WOOD-XXXX-XXXX-XXXX" autocomplete="off" />
+          <button type="button" id="btnActivateKey" class="btn btn-pro">Activate</button>
+        </div>
+        <p id="licenseError" class="error-text hidden"></p>
+
+        <div class="buy-box">
+          <a id="checkoutLink" href="#checkout" target="_blank" rel="noopener" class="btn btn-primary btn-block">
+            Get Pro Unlock Key — $24 One-Time
+          </a>
+          <p class="tiny-note">Instant email delivery. Save your code—works on all your devices forever.</p>
+        </div>
+      </div>
+
+      <div id="proActiveBox" class="pro-active-box hidden">
+        <p>✅ <strong>Pro is Active!</strong> Code: <code id="activeCodeDisplay"></code></p>
+        <div class="pro-active-actions">
+          <button type="button" id="btnModalDownloadOffline" class="btn btn-primary">💾 Download Offline Shop App (.html)</button>
+          <button type="button" id="btnDeactivateKey" class="btn btn-secondary btn-sm">Remove Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

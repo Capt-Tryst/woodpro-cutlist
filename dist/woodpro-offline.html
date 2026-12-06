@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WoodPro Cut-List — Precision Sheet &amp; Lumber Optimizer</title>
+  <style>
+:root {
+  --bg: #f4f1ea;
+  --surface: #ffffff;
+  --surface-alt: #faf8f3;
+  --border: #ddd5c7;
+  --text: #231f1a;
+  --text-muted: #6b6257;
+  --accent: #b45309;       /* Warm amber / oak */
+  --accent-dark: #92400e;
+  --pro: #15803d;          /* Forest workshop green */
+  --pro-dark: #166534;
+  --danger: #b91c1c;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(35, 31, 26, 0.06);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.hidden { display: none !important; }
+.print-only { display: none; }
+
+/* Topbar */
+.topbar {
+  background: #1f1b16;
+  color: #f9f6f0;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-icon { font-size: 1.6rem; }
+.brand h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand-sub {
+  font-weight: 400;
+  font-size: 0.88rem;
+  color: #cbbba6;
+  margin-left: 6px;
+}
+
+.topbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.segmented {
+  display: inline-flex;
+  background: #332c24;
+  border-radius: 6px;
+  padding: 2px;
+}
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: #d6cbbd;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.kerf-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #d6cbbd;
+}
+.kerf-control input {
+  width: 68px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid #4d4337;
+  background: #2c261f;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+/* Buttons */
+.btn {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.btn-sm { padding: 4px 9px; font-size: 0.78rem; }
+.btn-block { width: 100%; justify-content: center; padding: 10px 14px; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent-dark); }
+.btn-secondary { background: #332c24; color: #f4f1ea; border-color: #4d4337; }
+.btn-secondary:hover { background: #443b30; }
+.btn-pro { background: var(--pro); color: #fff; }
+.btn-pro:hover { background: var(--pro-dark); }
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  font-size: 1.1rem;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.btn-danger-ghost:hover { color: var(--danger); }
+
+/* Mode Tabs */
+.mode-tabs {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tab-btn {
+  border: none;
+  background: transparent;
+  padding: 11px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+.tab-btn:focus:not(:focus-visible) {
+  outline: none;
+}
+.tab-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tab-btn.active {
+  color: var(--accent-dark);
+  border-bottom-color: var(--accent);
+}
+.tab-spacer { flex: 1; }
+.preset-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  padding: 6px 0;
+}
+.preset-bar select {
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 0.82rem;
+}
+
+/* Main Workspace */
+.workspace {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px 20px 40px;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.split-layout {
+  display: grid;
+  grid-template-columns: 430px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .split-layout { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.card-head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+.card-head .btn-sm {
+  background: var(--accent);
+  color: #fff;
+}
+.hint {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Item Rows */
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row-card {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.row-top input[type="text"] {
+  flex: 1;
+  font-weight: 600;
+}
+.row-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.65fr 1.35fr;
+  gap: 6px;
+}
+.row-fields.row-fields-3 {
+  grid-template-columns: 1.4fr 0.75fr 1fr;
+}
+.row-fields.row-fields-2 {
+  grid-template-columns: 1.5fr 1fr;
+}
+.row-fields label, .row-options label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  gap: 2px;
+}
+.row-card input[type="text"],
+.row-card input[type="number"],
+.row-card select {
+  width: 100%;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.row-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+.check-inline {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 4px !important;
+  font-size: 0.75rem !important;
+  cursor: pointer;
+}
+.edge-pills {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.edge-pill {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 0.7rem;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.edge-pill.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  box-shadow: var(--shadow);
+}
+.kpi-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.kpi-val {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* Alerts & Banners */
+.upgrade-banner {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.alert-box {
+  background: #fee2e2;
+  border: 1px solid #ef4444;
+  color: #7f1d1d;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 0.86rem;
+}
+
+/* Diagrams */
+.diagrams-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sheet-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  break-inside: avoid;
+}
+.sheet-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sheet-card-head h3 {
+  margin: 0;
+  font-size: 0.96rem;
+}
+.sheet-badge {
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #e7e0d4;
+  color: var(--text);
+  margin-left: 6px;
+}
+.sheet-badge.offcut { background: #dcfce7; color: #166534; }
+.sheet-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+.cut-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 460px;
+}
+
+.offcut-notes {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: #166534;
+}
+
+/* Board-Foot Tab */
+.bf-layout {
+  max-width: 900px;
+  margin: 0 auto;
+}
+.bf-list { display: flex; flex-direction: column; gap: 8px; }
+.bf-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.4fr) minmax(85px, 0.9fr) minmax(65px, 0.7fr) minmax(65px, 0.7fr) minmax(52px, 0.55fr) minmax(65px, 0.7fr) 28px;
+  gap: 8px;
+  align-items: end;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+}
+@media (max-width: 820px) {
+  .bf-row { grid-template-columns: 1fr 1fr; }
+  .bf-row .btn-danger-ghost { grid-column: 1 / -1; justify-self: end; }
+}
+@media (max-width: 600px) {
+  .topbar { padding: 10px 14px; gap: 8px; }
+  .brand-sub { display: none; }
+  .mode-tabs { padding: 0 12px; gap: 2px; }
+  .tab-btn { padding: 9px 10px; font-size: 0.82rem; }
+}
+.bf-row label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  gap: 2px;
+  min-width: 0;
+}
+.bf-row input, .bf-row select {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.82rem;
+}
+.bf-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.bf-extras label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  gap: 4px;
+}
+.bf-extras input {
+  width: 140px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 17, 13, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal {
+  background: var(--surface);
+  border-radius: 10px;
+  max-width: 460px;
+  width: 100%;
+  padding: 22px;
+  position: relative;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+.modal-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.modal h2 { margin: 0 0 4px; font-size: 1.2rem; }
+.modal-sub { margin: 0 0 12px; font-size: 0.86rem; color: var(--text-muted); }
+.pro-features {
+  margin: 0 0 16px;
+  padding-left: 4px;
+  list-style: none;
+  font-size: 0.86rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.code-label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; }
+.code-row { display: flex; gap: 8px; }
+.code-row input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 0.92rem;
+  text-transform: uppercase;
+}
+.error-text { color: var(--danger); font-size: 0.8rem; margin: 6px 0 0; }
+.buy-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+.tiny-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 0 0; }
+.pro-active-box {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  padding: 12px;
+}
+.pro-active-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Print Stylesheet */
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; margin-bottom: 12px; }
+  .workspace { padding: 0; max-width: 100%; }
+  .split-layout { grid-template-columns: 1fr; }
+  .sheet-card, .kpi { box-shadow: none; border-color: #bbb; }
+}
+
+</style>
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">🪵</span>
+      <div>
+        <h1>WoodPro <span class="brand-sub">Cut-List &amp; Lumber Optimizer</span></h1>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="segmented" role="group" aria-label="Unit system">
+        <button type="button" class="seg-btn active" data-unit="in">Inches (1/16")</button>
+        <button type="button" class="seg-btn" data-unit="mm">Metric (mm)</button>
+      </div>
+
+      <label class="kerf-control" title="Saw blade kerf width">
+        <span>Blade Kerf</span>
+        <input type="text" id="kerfInput" value="1/8&quot;" />
+      </label>
+
+      <button type="button" id="btnPrint" class="btn btn-secondary" title="Print clean shop-floor cut sheet or save as PDF">
+        🖨️ Print Shop Sheet
+      </button>
+
+      <button type="button" id="btnOfflineDownload" class="btn btn-secondary hidden" title="Download self-contained offline HTML app">
+        💾 Offline App
+      </button>
+
+      <button type="button" id="btnProStatus" class="btn btn-pro">
+        🔓 Unlock Pro ($24)
+      </button>
+    </div>
+  </header>
+
+  <nav class="mode-tabs no-print" aria-label="Calculator modes">
+    <button type="button" class="tab-btn active" data-tab="sheet">📐 Sheet Goods (2D)</button>
+    <button type="button" class="tab-btn" data-tab="linear">📏 Boards &amp; Lumber (1D)</button>
+    <button type="button" class="tab-btn" data-tab="boardfoot">🧮 Board-Foot &amp; Cost</button>
+    <div class="tab-spacer"></div>
+    <div class="preset-bar">
+      <label for="presetSelect">Load Sample:</label>
+      <select id="presetSelect">
+        <option value="">-- Choose Preset --</option>
+        <option value="bookshelf">Shop Bookshelf (4×8 Plywood)</option>
+        <option value="cabinet">Base Cabinet + Offcut</option>
+        <option value="workbench">2×4 Garage Workbench (1D)</option>
+      </select>
+    </div>
+  </nav>
+
+  <!-- Print-only header -->
+  <div class="print-header print-only">
+    <h1 id="printProjectTitle">WoodPro Shop Cut-Sheet</h1>
+    <p id="printMeta"></p>
+  </div>
+
+  <main class="workspace">
+    <!-- TAB 1: 2D SHEET GOODS -->
+    <section id="tab-sheet" class="tab-panel active">
+      <div class="split-layout">
+        <aside class="input-col no-print">
+          <div class="card">
+            <div class="card-head">
+              <h2>1. Stock Sheets &amp; Offcuts</h2>
+              <button type="button" id="btnAddSheet" class="btn btn-sm">+ Add Sheet</button>
+            </div>
+            <p class="hint">Check <strong>Scrap</strong> on leftover pieces—the optimizer uses scrap first before cutting fresh sheets.</p>
+            <div id="stockSheetsList" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>2. Project Parts</h2>
+              <button type="button" id="btnAddPart" class="btn btn-sm">+ Add Part</button>
+            </div>
+            <p class="hint" id="partsHint">Enter fractions like <code>12 3/4</code> or decimals like <code>12.75</code>. Lock grain for visible faces.</p>
+            <div id="partsList" class="item-list"></div>
+          </div>
+
+          <div id="freeTierBanner" class="upgrade-banner hidden">
+            <span><strong>Free Tier Limit:</strong> Free mode supports up to <strong>1 sheet</strong> and <strong>8 part rows</strong>.</span>
+            <button type="button" class="btn btn-pro btn-sm" id="btnBannerUnlock">Unlock Unlimited ($24 one-time)</button>
+          </div>
+        </aside>
+
+        <section class="output-col">
+          <div id="sheetSummary" class="kpi-grid"></div>
+          <div id="sheetUnplaced" class="alert-box hidden"></div>
+          <div id="sheetDiagrams" class="diagrams-stack"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 2: 1D LINEAR BOARDS -->
+    <section id="tab-linear" class="tab-panel">
+      <div class="split-layout">
+        <aside class="input-col no-print">
+          <div class="card">
+            <div class="card-head">
+              <h2>1. Stock Boards</h2>
+              <button type="button" id="btnAddBoard" class="btn btn-sm">+ Add Board</button>
+            </div>
+            <div id="stockBoardsList" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>2. Linear Cuts</h2>
+              <button type="button" id="btnAddLinearCut" class="btn btn-sm">+ Add Cut</button>
+            </div>
+            <div id="linearCutsList" class="item-list"></div>
+          </div>
+        </aside>
+
+        <section class="output-col">
+          <div id="linearSummary" class="kpi-grid"></div>
+          <div id="linearUnplaced" class="alert-box hidden"></div>
+          <div id="linearDiagrams" class="diagrams-stack"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 3: BOARD-FOOT & COST ESTIMATOR -->
+    <section id="tab-boardfoot" class="tab-panel">
+      <div class="bf-layout">
+        <div class="card">
+          <div class="card-head">
+            <h2>Hardwood Board-Foot Tally &amp; Quote</h2>
+            <button type="button" id="btnAddBfRow" class="btn btn-sm no-print">+ Add Lumber Line</button>
+          </div>
+          <p class="hint">Formula: <code>(Thickness" × Width" × Length") ÷ 144 × Qty</code> (in inches). Use <code>4/4 = 1"</code>, <code>6/4 = 1.5"</code>, <code>8/4 = 2"</code> for rough-sawn lumber.</p>
+          <div id="bfRows" class="bf-list"></div>
+          <div class="bf-extras no-print">
+            <label>
+              <span>Waste / Milling Allowance (%)</span>
+              <input type="number" id="bfWastePct" value="15" min="0" max="100" />
+            </label>
+            <label>
+              <span>Hardware, Glue &amp; Finish ($)</span>
+              <input type="number" id="bfHardwareCost" value="35" min="0" step="1" />
+            </label>
+          </div>
+        </div>
+        <div id="bfSummary" class="kpi-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PRO UNLOCK MODAL -->
+  <div id="proModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="proModalTitle">
+    <div class="modal">
+      <button type="button" class="modal-close" id="btnCloseModal" aria-label="Close">×</button>
+      <h2 id="proModalTitle">WoodPro — One-Time Pro Unlock</h2>
+      <p class="modal-sub">No subscription. Works offline on any computer, tablet, or phone.</p>
+
+      <ul class="pro-features">
+        <li>✅ <strong>Unlimited</strong> sheets, boards, and project parts</li>
+        <li>✅ <strong>Multi-Sheet &amp; Offcut</strong> optimization for full jobs</li>
+        <li>✅ <strong>1-Click Printable Shop Sheet</strong> (clean PDF cut diagrams)</li>
+        <li>✅ <strong>Download Offline Shop Edition</strong> (single HTML file—yours forever)</li>
+        <li>✅ <strong>One-Time Purchase</strong> — no subscriptions, works offline</li>
+      </ul>
+
+      <div id="proUnlockForm">
+        <label class="code-label" for="licenseKeyInput">Already have a Pro code from your email?</label>
+        <div class="code-row">
+          <input type="text" id="licenseKeyInput" placeholder="WOOD-XXXX-XXXX-XXXX" autocomplete="off" />
+          <button type="button" id="btnActivateKey" class="btn btn-pro">Activate</button>
+        </div>
+        <p id="licenseError" class="error-text hidden"></p>
+
+        <div class="buy-box">
+          <a id="checkoutLink" href="#checkout" target="_blank" rel="noopener" class="btn btn-primary btn-block">
+            Get Pro Unlock Key — $24 One-Time
+          </a>
+          <p class="tiny-note">Instant email delivery. Save your code—works on all your devices forever.</p>
+        </div>
+      </div>
+
+      <div id="proActiveBox" class="pro-active-box hidden">
+        <p>✅ <strong>Pro is Active!</strong> Code: <code id="activeCodeDisplay"></code></p>
+        <div class="pro-active-actions">
+          <button type="button" id="btnModalDownloadOffline" class="btn btn-primary">💾 Download Offline Shop App (.html)</button>
+          <button type="button" id="btnDeactivateKey" class="btn btn-secondary btn-sm">Remove Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+(() => {
+// --- units.js ---
+/**
+ * Woodworking unit parsing, formatting, and board-foot math.
+ * Internally all calculations use inches (for imperial) or millimeters (for metric),
+ * or convert cleanly to the active unit system.
+ */
+
+const MM_PER_INCH = 25.4;
+
+/**
+ * Parse a dimension string in either imperial or metric.
+ * Supports:
+ *   - "24", "24.5"
+ *   - "12 3/4", "12-3/4", "3/16", "1/8\""
+ *   - "600mm", "60cm"
+ *   - "4'", "4' 6\"", "4ft 6in"
+ * Returns a positive number in the requested `targetUnit` ('in' | 'mm'), or NaN if invalid.
+ */
+function parseDimension(raw, targetUnit = 'in') {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) && raw > 0 ? raw : NaN;
+  }
+  if (typeof raw !== 'string') return NaN;
+
+  let s = raw.trim().toLowerCase();
+  if (!s) return NaN;
+
+  // Explicit metric suffix
+  if (s.endsWith('mm')) {
+    const val = parseFloat(s.slice(0, -2).trim());
+    if (!Number.isFinite(val) || val <= 0) return NaN;
+    return targetUnit === 'in' ? val / MM_PER_INCH : val;
+  }
+  if (s.endsWith('cm')) {
+    const val = parseFloat(s.slice(0, -2).trim());
+    if (!Number.isFinite(val) || val <= 0) return NaN;
+    const mm = val * 10;
+    return targetUnit === 'in' ? mm / MM_PER_INCH : mm;
+  }
+  if (s.endsWith('m') && !s.endsWith('mm') && !s.endsWith('cm')) {
+    const val = parseFloat(s.slice(0, -1).trim());
+    if (!Number.isFinite(val) || val <= 0) return NaN;
+    const mm = val * 1000;
+    return targetUnit === 'in' ? mm / MM_PER_INCH : mm;
+  }
+
+  // Strip trailing inch quotes/suffixes
+  s = s.replace(/\s*(inches|inch|in|")\s*$/i, '').trim();
+
+  // Feet + inches, e.g. "4' 6" or "4ft 6" or "8'"
+  const feetMatch = s.match(/^(\d+(?:\.\d+)?)\s*(?:'|ft|feet|foot)\s*(.*)$/);
+  if (feetMatch) {
+    const feet = parseFloat(feetMatch[1]);
+    const rest = feetMatch[2].trim();
+    const extraInches = rest ? parseImperialInches(rest) : 0;
+    if (!Number.isFinite(feet) || !Number.isFinite(extraInches)) return NaN;
+    const totalInches = feet * 12 + extraInches;
+    if (totalInches <= 0) return NaN;
+    return targetUnit === 'mm' ? totalInches * MM_PER_INCH : totalInches;
+  }
+
+  if (targetUnit === 'mm') {
+    // Plain number or fraction entered while in metric mode
+    const plain = Number(s);
+    if (Number.isFinite(plain) && plain > 0) return plain;
+    // Allow fraction fallback (treated as inches -> mm)
+    const fracIn = parseImperialInches(s);
+    return Number.isFinite(fracIn) && fracIn > 0 ? fracIn * MM_PER_INCH : NaN;
+  }
+
+  const inches = parseImperialInches(s);
+  return Number.isFinite(inches) && inches > 0 ? inches : NaN;
+}
+
+function parseImperialInches(s) {
+  const clean = s.replace(/"/g, '').trim();
+  if (!clean) return NaN;
+
+  // Mixed fraction: "12 3/4" or "12-3/4"
+  const mixed = clean.match(/^(\d+)\s*[-\s]\s*(\d+)\s*\/\s*(\d+)$/);
+  if (mixed) {
+    const whole = parseInt(mixed[1], 10);
+    const num = parseInt(mixed[2], 10);
+    const den = parseInt(mixed[3], 10);
+    if (den === 0) return NaN;
+    return whole + num / den;
+  }
+
+  // Simple fraction: "3/16"
+  const frac = clean.match(/^(\d+)\s*\/\s*(\d+)$/);
+  if (frac) {
+    const num = parseInt(frac[1], 10);
+    const den = parseInt(frac[2], 10);
+    if (den === 0) return NaN;
+    return num / den;
+  }
+
+  // Decimal
+  const dec = Number(clean);
+  return Number.isFinite(dec) ? dec : NaN;
+}
+
+/**
+ * Format a dimension for display in the active unit ('in' | 'mm').
+ * Imperial values are rounded to the nearest 1/32" (or 1/16" if precision=16)
+ * and formatted as clean mixed fractions like `12 3/4"`.
+ */
+function formatDimension(value, unit = 'in', precision = 16) {
+  if (!Number.isFinite(value)) return '—';
+  if (unit === 'mm') {
+    const rounded = Math.round(value * 10) / 10;
+    return `${rounded % 1 === 0 ? rounded.toFixed(0) : rounded.toFixed(1)} mm`;
+  }
+
+  const totalThirtySeconds = Math.round(value * precision);
+  const whole = Math.floor(totalThirtySeconds / precision);
+  let rem = totalThirtySeconds % precision;
+  if (rem === 0) return `${whole}"`;
+
+  let den = precision;
+  while (rem % 2 === 0 && den % 2 === 0) {
+    rem /= 2;
+    den /= 2;
+  }
+  return whole > 0 ? `${whole} ${rem}/${den}"` : `${rem}/${den}"`;
+}
+
+/**
+ * Convert a numeric value between 'in' and 'mm'.
+ */
+function convertUnit(value, fromUnit, toUnit) {
+  if (fromUnit === toUnit || !Number.isFinite(value)) return value;
+  return fromUnit === 'in' ? value * MM_PER_INCH : value / MM_PER_INCH;
+}
+
+/**
+ * Calculate Board Feet: (Thickness_in * Width_in * Length_in) / 144.
+ * If unit === 'mm', converts dimensions to inches first.
+ */
+function calcBoardFeet(thickness, width, length, unit = 'in') {
+  const t = unit === 'mm' ? thickness / MM_PER_INCH : thickness;
+  const w = unit === 'mm' ? width / MM_PER_INCH : width;
+  const l = unit === 'mm' ? length / MM_PER_INCH : length;
+  if ([t, w, l].some((v) => !Number.isFinite(v) || v <= 0)) return 0;
+  return (t * w * l) / 144;
+}
+
+/**
+ * Calculate area in square feet (from inches or mm).
+ */
+function calcSqFeet(width, length, unit = 'in') {
+  const w = unit === 'mm' ? width / MM_PER_INCH : width;
+  const l = unit === 'mm' ? length / MM_PER_INCH : length;
+  if (!Number.isFinite(w) || !Number.isFinite(l) || w <= 0 || l <= 0) return 0;
+  return (w * l) / 144;
+}
+
+// --- packer.js ---
+/**
+ * 2D Guillotine Sheet Optimizer & 1D Linear Board Optimizer.
+ *
+ * Designed for real woodworking:
+ *  - All cuts are straight edge-to-edge guillotine cuts (table saw / track saw compatible).
+ *  - Kerf width is deducted on internal cuts (parts + kerf fit inside stock, clamped cleanly at edges).
+ *  - Grain direction can be locked ('length' or 'width') or free ('none' = allow 90 deg rotation).
+ *  - Offcuts/scrap sheets are prioritized before pulling full sheets.
+ */
+
+const EPS = 1e-6;
+
+/**
+ * Expand part rows with qty > 1 into individual part instances.
+ */
+function expandParts(parts) {
+  const expanded = [];
+  parts.forEach((p, idx) => {
+    const qty = Math.max(1, Math.floor(Number(p.qty) || 1));
+    for (let i = 0; i < qty; i++) {
+      expanded.push({
+        id: `${p.id || idx}_${i + 1}`,
+        sourceId: p.id || `part_${idx}`,
+        label: p.label || `Part ${idx + 1}`,
+        length: Number(p.length),
+        width: Number(p.width),
+        grain: p.grain || 'none', // 'none' | 'length' (along stock length)
+        edgeTop: Boolean(p.edgeTop),
+        edgeBottom: Boolean(p.edgeBottom),
+        edgeLeft: Boolean(p.edgeLeft),
+        edgeRight: Boolean(p.edgeRight),
+        colorIndex: idx,
+      });
+    }
+  });
+  return expanded;
+}
+
+/**
+ * Determine valid orientations for a part on a stock sheet.
+ * Stock coordinate system: X = length (horizontal), Y = width (vertical).
+ * Grain on stock runs along X (length).
+ */
+function getOrientations(part) {
+  const normal = { w: part.length, h: part.width, rotated: false };
+  const rotated = { w: part.width, h: part.length, rotated: true };
+
+  if (part.grain === 'length') {
+    // Part length must align with stock length (X axis)
+    return [normal];
+  }
+  if (part.grain === 'width') {
+    // Part width must align with stock length (X axis)
+    return [rotated];
+  }
+  // Free grain: try both if non-square
+  if (Math.abs(part.length - part.width) < EPS) {
+    return [normal];
+  }
+  return [normal, rotated];
+}
+
+/**
+ * Try packing remaining parts into a single sheet using Guillotine Best-Area-Fit
+ * with configurable split rule ('shorter_leftover' | 'longer_leftover' | 'horizontal' | 'vertical').
+ */
+function packSingleSheet(sheetSpec, parts, kerf, splitRule) {
+  const stockW = sheetSpec.length;
+  const stockH = sheetSpec.width;
+  const freeRects = [{ x: 0, y: 0, w: stockW, h: stockH }];
+  const placed = [];
+  const unplaced = [];
+
+  for (const part of parts) {
+    const orientations = getOrientations(part);
+    let bestChoice = null;
+
+    for (let rIdx = 0; rIdx < freeRects.length; rIdx++) {
+      const rect = freeRects[rIdx];
+      for (const ori of orientations) {
+        if (ori.w <= rect.w + EPS && ori.h <= rect.h + EPS) {
+          // Best Short Side Fit + Area Fit score (lower is better)
+          const leftoverW = rect.w - ori.w;
+          const leftoverH = rect.h - ori.h;
+          const areaFit = rect.w * rect.h - ori.w * ori.h;
+          const shortSide = Math.min(leftoverW, leftoverH);
+          const score = areaFit * 1000 + shortSide;
+
+          if (!bestChoice || score < bestChoice.score) {
+            bestChoice = { rIdx, rect, ori, score };
+          }
+        }
+      }
+    }
+
+    if (!bestChoice) {
+      unplaced.push(part);
+      continue;
+    }
+
+    const { rIdx, rect, ori } = bestChoice;
+    placed.push({
+      ...part,
+      x: rect.x,
+      y: rect.y,
+      w: ori.w,
+      h: ori.h,
+      rotated: ori.rotated,
+    });
+
+    // Remove used freeRect and split remaining L-shape with guillotine cut + kerf
+    freeRects.splice(rIdx, 1);
+
+    const remRightW = rect.w - ori.w - kerf;
+    const remBottomH = rect.h - ori.h - kerf;
+
+    let splitHorizontal;
+    if (splitRule === 'horizontal') {
+      splitHorizontal = true;
+    } else if (splitRule === 'vertical') {
+      splitHorizontal = false;
+    } else if (splitRule === 'shorter_leftover') {
+      splitHorizontal = remRightW <= remBottomH;
+    } else {
+      // longer_leftover (SAS / LAS)
+      splitHorizontal = remRightW >= remBottomH;
+    }
+
+    if (splitHorizontal) {
+      // Top-right strip: height = ori.h
+      if (remRightW > EPS) {
+        freeRects.push({
+          x: rect.x + ori.w + kerf,
+          y: rect.y,
+          w: remRightW,
+          h: ori.h,
+        });
+      }
+      // Full-width bottom strip
+      if (remBottomH > EPS) {
+        freeRects.push({
+          x: rect.x,
+          y: rect.y + ori.h + kerf,
+          w: rect.w,
+          h: remBottomH,
+        });
+      }
+    } else {
+      // Full-height right strip
+      if (remRightW > EPS) {
+        freeRects.push({
+          x: rect.x + ori.w + kerf,
+          y: rect.y,
+          w: remRightW,
+          h: rect.h,
+        });
+      }
+      // Bottom-left strip: width = ori.w
+      if (remBottomH > EPS) {
+        freeRects.push({
+          x: rect.x,
+          y: rect.y + ori.h + kerf,
+          w: ori.w,
+          h: remBottomH,
+        });
+      }
+    }
+  }
+
+  return { placed, unplaced, freeRects };
+}
+
+/**
+ * Run 2D optimization across available offcuts + stock sheets.
+ * Tries multiple sorting + split heuristics and picks the layout that:
+ *   1. Places the most parts (ideally all)
+ *   2. Uses the fewest total sheets (prioritizing scrap/offcuts)
+ *   3. Minimizes total waste area
+ */
+function optimizeSheetCuts({
+  parts = [],
+  stockSheets = [], // [{ id, label, length, width, qty, cost, isOffcut }]
+  kerf = 0.125,
+  minOffcutSize = 6,
+}) {
+  const expanded = expandParts(parts);
+  if (expanded.length === 0 || stockSheets.length === 0) {
+    return {
+      sheets: [],
+      unplaced: expanded,
+      summary: {
+        totalParts: expanded.length,
+        placedParts: 0,
+        sheetsUsed: 0,
+        offcutsUsed: 0,
+        totalStockArea: 0,
+        totalPartArea: 0,
+        wastePct: 0,
+        totalCost: 0,
+        edgeBandingLength: 0,
+      },
+    };
+  }
+
+  // Build ordered pool of stock sheets: offcuts first, then regular sheets
+  const buildStockPool = () => {
+    const pool = [];
+    const offcuts = stockSheets.filter((s) => s.isOffcut);
+    const regulars = stockSheets.filter((s) => !s.isOffcut);
+
+    offcuts.forEach((s) => {
+      const q = Math.max(1, Math.floor(Number(s.qty) || 1));
+      for (let i = 0; i < q; i++) {
+        pool.push({ ...s, instanceNum: i + 1 });
+      }
+    });
+
+    regulars.forEach((s) => {
+      // Allow up to qty (or 50 if unlimited/blank)
+      const q = s.qty && Number(s.qty) > 0 ? Math.floor(Number(s.qty)) : 50;
+      for (let i = 0; i < q; i++) {
+        pool.push({ ...s, instanceNum: i + 1 });
+      }
+    });
+    return pool;
+  };
+
+  const sorters = [
+    (a, b) => Math.max(b.length, b.width) - Math.max(a.length, a.width) || b.length * b.width - a.length * a.width,
+    (a, b) => b.length * b.width - a.length * a.width,
+    (a, b) => (b.length + b.width) - (a.length + a.width),
+  ];
+  const splitRules = ['shorter_leftover', 'longer_leftover', 'horizontal', 'vertical'];
+
+  let bestResult = null;
+
+  for (const sorter of sorters) {
+    for (const splitRule of splitRules) {
+      const pool = buildStockPool();
+      let remaining = [...expanded].sort(sorter);
+      const usedSheets = [];
+
+      for (const stock of pool) {
+        if (remaining.length === 0) break;
+        const attempt = packSingleSheet(stock, remaining, kerf, splitRule);
+        if (attempt.placed.length > 0) {
+          usedSheets.push({
+            stock,
+            placed: attempt.placed,
+            freeRects: attempt.freeRects,
+          });
+          remaining = attempt.unplaced;
+        }
+      }
+
+      const placedCount = expanded.length - remaining.length;
+      const totalStockArea = usedSheets.reduce((sum, s) => sum + s.stock.length * s.stock.width, 0);
+      const totalPartArea = usedSheets.reduce(
+        (sum, s) => sum + s.placed.reduce((ps, p) => ps + p.w * p.h, 0),
+        0
+      );
+      const wasteArea = totalStockArea - totalPartArea;
+
+      const candidate = {
+        usedSheets,
+        unplaced: remaining,
+        placedCount,
+        sheetsCount: usedSheets.length,
+        wasteArea,
+        totalStockArea,
+        totalPartArea,
+      };
+
+      if (
+        !bestResult ||
+        candidate.placedCount > bestResult.placedCount ||
+        (candidate.placedCount === bestResult.placedCount && candidate.sheetsCount < bestResult.sheetsCount) ||
+        (candidate.placedCount === bestResult.placedCount &&
+          candidate.sheetsCount === bestResult.sheetsCount &&
+          candidate.wasteArea < bestResult.wasteArea)
+      ) {
+        bestResult = candidate;
+      }
+    }
+  }
+
+  // Compute edge banding & usable offcuts
+  let edgeBandingLength = 0;
+  const formattedSheets = bestResult.usedSheets.map((s, idx) => {
+    const stockArea = s.stock.length * s.stock.width;
+    const usedArea = s.placed.reduce((acc, p) => acc + p.w * p.h, 0);
+    const wastePct = stockArea > 0 ? ((stockArea - usedArea) / stockArea) * 100 : 0;
+
+    s.placed.forEach((p) => {
+      if (p.edgeTop) edgeBandingLength += p.length;
+      if (p.edgeBottom) edgeBandingLength += p.length;
+      if (p.edgeLeft) edgeBandingLength += p.width;
+      if (p.edgeRight) edgeBandingLength += p.width;
+    });
+
+    const usableOffcuts = s.freeRects.filter(
+      (r) => r.w >= minOffcutSize && r.h >= minOffcutSize
+    );
+
+    return {
+      index: idx + 1,
+      label: s.stock.label || (s.stock.isOffcut ? 'Scrap Offcut' : 'Sheet'),
+      isOffcut: Boolean(s.stock.isOffcut),
+      length: s.stock.length,
+      width: s.stock.width,
+      cost: Number(s.stock.cost) || 0,
+      placed: s.placed,
+      usableOffcuts,
+      wastePct,
+    };
+  });
+
+  const totalCost = formattedSheets.reduce((sum, s) => sum + s.cost, 0);
+  const wastePct =
+    bestResult.totalStockArea > 0
+      ? ((bestResult.totalStockArea - bestResult.totalPartArea) / bestResult.totalStockArea) * 100
+      : 0;
+
+  return {
+    sheets: formattedSheets,
+    unplaced: bestResult.unplaced,
+    summary: {
+      totalParts: expanded.length,
+      placedParts: bestResult.placedCount,
+      sheetsUsed: formattedSheets.length,
+      offcutsUsed: formattedSheets.filter((s) => s.isOffcut).length,
+      totalStockArea: bestResult.totalStockArea,
+      totalPartArea: bestResult.totalPartArea,
+      wastePct,
+      totalCost,
+      edgeBandingLength,
+    },
+  };
+}
+
+/**
+ * 1D Linear Board Optimizer (First-Fit Decreasing with kerf).
+ * For dimensional lumber (2x4, 1x6, hardwood strips, trim).
+ */
+function optimizeLinearCuts({
+  cuts = [], // [{ id, label, length, qty }]
+  stockBoards = [], // [{ id, label, length, qty, cost, isOffcut }]
+  kerf = 0.125,
+}) {
+  const expanded = [];
+  cuts.forEach((c, idx) => {
+    const qty = Math.max(1, Math.floor(Number(c.qty) || 1));
+    for (let i = 0; i < qty; i++) {
+      expanded.push({
+        id: `${c.id || idx}_${i + 1}`,
+        label: c.label || `Cut ${idx + 1}`,
+        length: Number(c.length),
+        colorIndex: idx,
+      });
+    }
+  });
+
+  expanded.sort((a, b) => b.length - a.length);
+
+  if (expanded.length === 0 || stockBoards.length === 0) {
+    return {
+      boards: [],
+      unplaced: expanded,
+      summary: { totalCuts: expanded.length, placedCuts: 0, boardsUsed: 0, wastePct: 0, totalCost: 0 },
+    };
+  }
+
+  // Build board pool: offcuts first, then regular boards
+  const pool = [];
+  stockBoards
+    .filter((b) => b.isOffcut)
+    .forEach((b) => {
+      const q = Math.max(1, Math.floor(Number(b.qty) || 1));
+      for (let i = 0; i < q; i++) pool.push({ ...b });
+    });
+  stockBoards
+    .filter((b) => !b.isOffcut)
+    .forEach((b) => {
+      const q = b.qty && Number(b.qty) > 0 ? Math.floor(Number(b.qty)) : 100;
+      for (let i = 0; i < q; i++) pool.push({ ...b });
+    });
+
+  const activeBoards = [];
+  const unplaced = [];
+
+  for (const cut of expanded) {
+    let placed = false;
+    // Try existing open boards first (Best-Fit)
+    let bestBoard = null;
+    for (const b of activeBoards) {
+      const needed = b.cuts.length > 0 ? cut.length + kerf : cut.length;
+      if (b.remaining >= needed - EPS) {
+        if (!bestBoard || b.remaining - needed < bestBoard.remaining - needed) {
+          bestBoard = b;
+        }
+      }
+    }
+
+    if (bestBoard) {
+      const offset = bestBoard.cuts.length > 0 ? kerf : 0;
+      bestBoard.cuts.push({ ...cut, start: bestBoard.used + offset });
+      bestBoard.used += offset + cut.length;
+      bestBoard.remaining = bestBoard.length - bestBoard.used;
+      placed = true;
+    } else {
+      // Pull next suitable board from pool
+      const poolIdx = pool.findIndex((sb) => sb.length >= cut.length - EPS);
+      if (poolIdx !== -1) {
+        const sb = pool.splice(poolIdx, 1)[0];
+        activeBoards.push({
+          index: activeBoards.length + 1,
+          label: sb.label || 'Board',
+          isOffcut: Boolean(sb.isOffcut),
+          length: sb.length,
+          cost: Number(sb.cost) || 0,
+          cuts: [{ ...cut, start: 0 }],
+          used: cut.length,
+          remaining: sb.length - cut.length,
+        });
+        placed = true;
+      }
+    }
+
+    if (!placed) unplaced.push(cut);
+  }
+
+  const totalStockLen = activeBoards.reduce((s, b) => s + b.length, 0);
+  const totalUsedLen = activeBoards.reduce(
+    (s, b) => s + b.cuts.reduce((cs, c) => cs + c.length, 0),
+    0
+  );
+  const totalCost = activeBoards.reduce((s, b) => s + b.cost, 0);
+  const wastePct = totalStockLen > 0 ? ((totalStockLen - totalUsedLen) / totalStockLen) * 100 : 0;
+
+  return {
+    boards: activeBoards,
+    unplaced,
+    summary: {
+      totalCuts: expanded.length,
+      placedCuts: expanded.length - unplaced.length,
+      boardsUsed: activeBoards.length,
+      wastePct,
+      totalCost,
+    },
+  };
+}
+
+// --- license.js ---
+/**
+ * Zero-API Offline License Verification for WoodPro.
+ *
+ * Format: WOOD-AAAA-BBBB-CCCC
+ *  - AAAA-BBBB: 8-char Crockford-style payload (no 0/O/1/I/L)
+ *  - CCCC: 4-char keyed signature derived synchronously (works on https:// and file://)
+ */
+
+const STORAGE_KEY = 'woodpro_pro_license_v1';
+const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // 31 chars
+const APP_SALT = 'WOODPRO_CUTLIST_2026_OFFLINE_KEY_V1';
+
+/**
+ * Deterministic 32-bit keyed hash (synchronous, zero WebCrypto dependency).
+ */
+function keyedHash(input) {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  const full = `${APP_SALT}::${input}`;
+  for (let i = 0; i < full.length; i++) {
+    const c = full.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= (c + i * 17) & 0xff;
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+  }
+  return ((h1 ^ (h2 >>> 13)) >>> 0);
+}
+
+function computeTag(payload8) {
+  let hash = keyedHash(payload8);
+  let tag = '';
+  for (let i = 0; i < 4; i++) {
+    tag += ALPHABET[hash % ALPHABET.length];
+    hash = Math.floor(hash / ALPHABET.length) ^ (i * 7);
+    hash = hash >>> 0;
+  }
+  return tag;
+}
+
+function normalizeCode(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().toUpperCase().replace(/\s+/g, '');
+}
+
+function verifyLicenseCode(raw) {
+  const code = normalizeCode(raw);
+  const match = code.match(/^WOOD-([23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4})-([23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4})-([23456789ABCDEFGHJKMNPQRSTUVWXYZ]{4})$/);
+  if (!match) return false;
+  const payload8 = `${match[1]}${match[2]}`;
+  const expectedTag = computeTag(payload8);
+  return match[3] === expectedTag;
+}
+
+function getSavedLicense() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && verifyLicenseCode(parsed.code)) {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+function saveLicense(code) {
+  const normalized = normalizeCode(code);
+  if (!verifyLicenseCode(normalized)) return false;
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        code: normalized,
+        activatedAt: new Date().toISOString(),
+      })
+    );
+  } catch {
+    // ignore
+  }
+  return true;
+}
+
+function clearLicense() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Checks URL for ?code=WOOD-... (used for Gumroad/LemonSqueezy post-purchase redirect).
+ * If valid, saves it and cleans the URL.
+ */
+function checkUrlForLicense() {
+  try {
+    const url = new URL(window.location.href);
+    const param = url.searchParams.get('code') || url.searchParams.get('license_key');
+    if (param && verifyLicenseCode(param)) {
+      saveLicense(param);
+      url.searchParams.delete('code');
+      url.searchParams.delete('license_key');
+      window.history.replaceState({}, document.title, url.toString());
+      return normalizeCode(param);
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+// --- app.js ---
+// Configure your Gumroad / LemonSqueezy checkout URL here before deploying
+const CHECKOUT_URL = 'https://your-store.lemonsqueezy.com/checkout';
+
+const FREE_MAX_SHEETS = 1;
+const FREE_MAX_PARTS = 8;
+
+const PALETTE = [
+  '#fde68a', '#fed7aa', '#bfdbfe', '#bbf7d0', '#ddd6fe',
+  '#fbcfe8', '#bae6fd', '#fecaca', '#d9f99d', '#e9d5ff',
+];
+
+const state = {
+  unit: 'in', // 'in' | 'mm'
+  kerfRaw: '1/8"',
+  activeTab: 'sheet',
+  isPro: false,
+  proCode: null,
+  stockSheets: [
+    { id: 's1', label: '3/4" Birch Plywood', lengthRaw: '96"', widthRaw: '48"', qty: 1, cost: 72, isOffcut: false },
+  ],
+  parts: [
+    { id: 'p1', label: 'Side Panels', lengthRaw: '48"', widthRaw: '12"', qty: 2, grain: 'length', edgeTop: false, edgeBottom: false, edgeLeft: true, edgeRight: false },
+    { id: 'p2', label: 'Shelves', lengthRaw: '34 1/2"', widthRaw: '11 3/4"', qty: 3, grain: 'length', edgeTop: true, edgeBottom: false, edgeLeft: false, edgeRight: false },
+    { id: 'p3', label: 'Top & Bottom', lengthRaw: '36"', widthRaw: '12"', qty: 2, grain: 'length', edgeTop: true, edgeBottom: false, edgeLeft: false, edgeRight: false },
+    { id: 'p4', label: 'Toe Kick', lengthRaw: '34 1/2"', widthRaw: '4"', qty: 1, grain: 'none', edgeTop: false, edgeBottom: false, edgeLeft: false, edgeRight: false },
+  ],
+  stockBoards: [
+    { id: 'b1', label: '2×4 Stud (8 ft)', lengthRaw: '96"', qty: 8, cost: 4.5, isOffcut: false },
+  ],
+  linearCuts: [
+    { id: 'c1', label: 'Legs', lengthRaw: '34 1/2"', qty: 4 },
+    { id: 'c2', label: 'Long Stretchers', lengthRaw: '68"', qty: 4 },
+    { id: 'c3', label: 'Short Stretchers', lengthRaw: '27"', qty: 4 },
+  ],
+  bfRows: [
+    { id: 'bf1', label: 'Hard Maple (4/4)', thicknessIn: 1.0, widthRaw: '6"', lengthRaw: '96"', qty: 4, pricePerBf: 7.5 },
+    { id: 'bf2', label: 'Walnut Accent (8/4)', thicknessIn: 2.0, widthRaw: '5"', lengthRaw: '48"', qty: 2, pricePerBf: 14.0 },
+  ],
+  bfWastePct: 15,
+  bfHardwareCost: 35,
+};
+
+// DOM refs
+const $ = (id) => document.getElementById(id);
+
+function uid(prefix) {
+  return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function initLicense() {
+  const urlCode = checkUrlForLicense();
+  const saved = getSavedLicense();
+  if (urlCode || saved) {
+    state.isPro = true;
+    state.proCode = urlCode || saved.code;
+  }
+  const checkoutEl = $('checkoutLink');
+  if (checkoutEl) checkoutEl.href = CHECKOUT_URL;
+  updateProUI();
+}
+
+function updateProUI() {
+  const btn = $('btnProStatus');
+  const dlBtn = $('btnOfflineDownload');
+  const unlockForm = $('proUnlockForm');
+  const activeBox = $('proActiveBox');
+  const codeDisplay = $('activeCodeDisplay');
+
+  if (state.isPro) {
+    btn.textContent = '✅ Pro Active';
+    btn.classList.add('btn-pro');
+    dlBtn.classList.remove('hidden');
+    unlockForm.classList.add('hidden');
+    activeBox.classList.remove('hidden');
+    codeDisplay.textContent = state.proCode || 'ACTIVE';
+  } else {
+    btn.textContent = '🔓 Unlock Pro ($24)';
+    dlBtn.classList.add('hidden');
+    unlockForm.classList.remove('hidden');
+    activeBox.classList.add('hidden');
+  }
+}
+
+function renderAll() {
+  const hintEl = $('partsHint');
+  if (hintEl) {
+    hintEl.innerHTML = state.unit === 'mm'
+      ? 'Enter millimeters like <code>325</code> or <code>325.5</code>. Lock grain for visible faces.'
+      : 'Enter fractions like <code>12 3/4</code> or decimals like <code>12.75</code>. Lock grain for visible faces.';
+  }
+  renderSheetInputs();
+  renderLinearInputs();
+  renderBfInputs();
+  runSheetOptimization();
+  runLinearOptimization();
+  runBfCalculation();
+}
+
+/* ==================== 2D SHEET INPUTS & OUTPUTS ==================== */
+
+function renderSheetInputs() {
+  const sheetsEl = $('stockSheetsList');
+  sheetsEl.innerHTML = '';
+  state.stockSheets.forEach((s, idx) => {
+    const row = document.createElement('div');
+    row.className = 'row-card';
+    row.innerHTML = `
+      <div class="row-top">
+        <input type="text" value="${escapeHtml(s.label)}" data-field="label" placeholder="Material name" />
+        <label class="check-inline" title="Prioritize using this scrap/offcut first">
+          <input type="checkbox" ${s.isOffcut ? 'checked' : ''} data-field="isOffcut" /> Scrap
+        </label>
+        <button type="button" class="btn-danger-ghost" title="Remove">&times;</button>
+      </div>
+      <div class="row-fields">
+        <label>Length <input type="text" value="${escapeHtml(s.lengthRaw)}" data-field="lengthRaw" /></label>
+        <label>Width <input type="text" value="${escapeHtml(s.widthRaw)}" data-field="widthRaw" /></label>
+        <label>Qty <input type="number" min="1" value="${s.qty}" data-field="qty" /></label>
+        <label>Cost ($) <input type="number" min="0" step="0.5" value="${(Number(s.cost) || 0).toFixed(2)}" data-field="cost" /></label>
+      </div>
+    `;
+    row.querySelector('.btn-danger-ghost').addEventListener('click', () => {
+      if (state.stockSheets.length > 1) {
+        state.stockSheets.splice(idx, 1);
+        renderSheetInputs();
+        runSheetOptimization();
+      }
+    });
+    row.querySelectorAll('input').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const f = e.target.dataset.field;
+        if (f === 'isOffcut') s[f] = e.target.checked;
+        else if (f === 'qty' || f === 'cost') s[f] = Number(e.target.value) || 0;
+        else s[f] = e.target.value;
+        runSheetOptimization();
+      });
+    });
+    sheetsEl.appendChild(row);
+  });
+
+  const partsEl = $('partsList');
+  partsEl.innerHTML = '';
+  state.parts.forEach((p, idx) => {
+    const row = document.createElement('div');
+    row.className = 'row-card';
+    row.innerHTML = `
+      <div class="row-top">
+        <input type="text" value="${escapeHtml(p.label)}" data-field="label" placeholder="Part name" />
+        <button type="button" class="btn-danger-ghost" title="Remove">&times;</button>
+      </div>
+      <div class="row-fields">
+        <label>Length <input type="text" value="${escapeHtml(p.lengthRaw)}" data-field="lengthRaw" /></label>
+        <label>Width <input type="text" value="${escapeHtml(p.widthRaw)}" data-field="widthRaw" /></label>
+        <label>Qty <input type="number" min="1" value="${p.qty}" data-field="qty" /></label>
+        <label>Grain
+          <select data-field="grain">
+            <option value="none" ${p.grain === 'none' ? 'selected' : ''}>Free (Rotate)</option>
+            <option value="length" ${p.grain === 'length' ? 'selected' : ''}>Lock Length</option>
+            <option value="width" ${p.grain === 'width' ? 'selected' : ''}>Lock Width</option>
+          </select>
+        </label>
+      </div>
+      <div class="row-options">
+        <div class="edge-pills" title="Mark edges needing edge-banding">
+          <span>Edge Band:</span>
+          <button type="button" class="edge-pill ${p.edgeTop ? 'active' : ''}" data-edge="edgeTop">Top</button>
+          <button type="button" class="edge-pill ${p.edgeBottom ? 'active' : ''}" data-edge="edgeBottom">Bot</button>
+          <button type="button" class="edge-pill ${p.edgeLeft ? 'active' : ''}" data-edge="edgeLeft">L</button>
+          <button type="button" class="edge-pill ${p.edgeRight ? 'active' : ''}" data-edge="edgeRight">R</button>
+        </div>
+      </div>
+    `;
+    row.querySelector('.btn-danger-ghost').addEventListener('click', () => {
+      state.parts.splice(idx, 1);
+      renderSheetInputs();
+      runSheetOptimization();
+    });
+    row.querySelectorAll('input, select').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const f = e.target.dataset.field;
+        if (f === 'qty') p[f] = Math.max(1, parseInt(e.target.value, 10) || 1);
+        else p[f] = e.target.value;
+        runSheetOptimization();
+      });
+    });
+    row.querySelectorAll('.edge-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const edge = btn.dataset.edge;
+        p[edge] = !p[edge];
+        btn.classList.toggle('active', p[edge]);
+        runSheetOptimization();
+      });
+    });
+    partsEl.appendChild(row);
+  });
+}
+
+function runSheetOptimization() {
+  const kerf = parseDimension(state.kerfRaw, state.unit);
+  const safeKerf = Number.isFinite(kerf) ? kerf : (state.unit === 'mm' ? 3.2 : 0.125);
+
+  const parsedSheets = state.stockSheets
+    .map((s) => ({
+      ...s,
+      length: parseDimension(s.lengthRaw, state.unit),
+      width: parseDimension(s.widthRaw, state.unit),
+    }))
+    .filter((s) => Number.isFinite(s.length) && Number.isFinite(s.width));
+
+  const parsedParts = state.parts
+    .map((p) => ({
+      ...p,
+      length: parseDimension(p.lengthRaw, state.unit),
+      width: parseDimension(p.widthRaw, state.unit),
+    }))
+    .filter((p) => Number.isFinite(p.length) && Number.isFinite(p.width));
+
+  // Enforce Free Tier limits gently if not Pro
+  const totalRequestedSheets = parsedSheets.reduce((sum, s) => sum + (s.qty || 1), 0);
+  const totalRequestedParts = parsedParts.reduce((sum, p) => sum + (p.qty || 1), 0);
+  const hitsLimit = !state.isPro && (totalRequestedSheets > FREE_MAX_SHEETS || parsedParts.length > FREE_MAX_PARTS);
+  $('freeTierBanner').classList.toggle('hidden', !hitsLimit);
+
+  const effectiveSheets = state.isPro
+    ? parsedSheets
+    : parsedSheets.slice(0, 1).map((s) => ({ ...s, qty: 1 }));
+  const effectiveParts = state.isPro ? parsedParts : parsedParts.slice(0, FREE_MAX_PARTS);
+
+  const minOffcut = state.unit === 'mm' ? 150 : 6;
+  const result = optimizeSheetCuts({
+    parts: effectiveParts,
+    stockSheets: effectiveSheets,
+    kerf: safeKerf,
+    minOffcutSize: minOffcut,
+  });
+
+  // Render KPI Summary
+  const edgeLenFormatted =
+    state.unit === 'mm'
+      ? `${(result.summary.edgeBandingLength / 1000).toFixed(2)} m`
+      : `${(result.summary.edgeBandingLength / 12).toFixed(1)} ft`;
+
+  const displayTotalParts = state.isPro ? result.summary.totalParts : totalRequestedParts;
+  $('sheetSummary').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Sheets Used</div><div class="kpi-val">${result.summary.sheetsUsed}</div></div>
+    <div class="kpi"><div class="kpi-label">Parts Placed</div><div class="kpi-val">${result.summary.placedParts} / ${displayTotalParts}</div></div>
+    <div class="kpi"><div class="kpi-label">Waste</div><div class="kpi-val">${result.summary.wastePct.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="kpi-label">Est. Wood Cost</div><div class="kpi-val">$${result.summary.totalCost.toFixed(2)}</div></div>
+    <div class="kpi"><div class="kpi-label">Edge Banding</div><div class="kpi-val">${edgeLenFormatted}</div></div>
+  `;
+
+  // Unplaced alert (group identical unplaced parts)
+  const unplacedEl = $('sheetUnplaced');
+  if (result.unplaced.length > 0) {
+    unplacedEl.classList.remove('hidden');
+    const grouped = new Map();
+    result.unplaced.forEach((u) => {
+      const key = `${u.label} (${formatDimension(u.length, state.unit)} × ${formatDimension(u.width, state.unit)})`;
+      grouped.set(key, (grouped.get(key) || 0) + 1);
+    });
+    const entries = Array.from(grouped.entries());
+    const shown = entries.slice(0, 5).map(([k, count]) => (count > 1 ? `${count}× ${k}` : k)).join(', ');
+    const moreCount = entries.length > 5 ? entries.slice(5).reduce((s, [, c]) => s + c, 0) : 0;
+    const moreText = moreCount > 0 ? `, and ${moreCount} more` : '';
+    unplacedEl.innerHTML = `<strong>${result.unplaced.length} part(s) did not fit</strong> on the available sheet(s): ${escapeHtml(shown + moreText)}${!state.isPro ? ' — <em>Free mode is limited to 1 sheet. Unlock Pro for unlimited sheets.</em>' : ''}`;
+  } else {
+    unplacedEl.classList.add('hidden');
+  }
+
+  // Render SVG Diagrams
+  const diagEl = $('sheetDiagrams');
+  diagEl.innerHTML = '';
+  result.sheets.forEach((sheet) => {
+    const card = document.createElement('div');
+    card.className = 'sheet-card';
+    const dimText = `${formatDimension(sheet.length, state.unit)} × ${formatDimension(sheet.width, state.unit)}`;
+    const offcutsText = sheet.usableOffcuts.length
+      ? `Usable offcuts: ${sheet.usableOffcuts.map((o) => `${formatDimension(o.w, state.unit)} × ${formatDimension(o.h, state.unit)}`).join(' · ')}`
+      : 'No large offcuts remaining';
+
+    card.innerHTML = `
+      <div class="sheet-card-head">
+        <h3>
+          #${sheet.index}: ${escapeHtml(sheet.label)}
+          <span class="sheet-badge ${sheet.isOffcut ? 'offcut' : ''}">${sheet.isOffcut ? 'Scrap Reused' : 'Full Sheet'}</span>
+        </h3>
+        <div class="sheet-meta">${dimText} · ${sheet.placed.length} part${sheet.placed.length === 1 ? '' : 's'} · ${sheet.wastePct.toFixed(1)}% waste</div>
+      </div>
+      <div class="svg-wrap">${buildSheetSvg(sheet)}</div>
+      <div class="offcut-notes">${escapeHtml(offcutsText)}</div>
+    `;
+    diagEl.appendChild(card);
+  });
+
+  // Update print metadata
+  $('printMeta').textContent = `Unit: ${state.unit === 'in' ? 'Inches' : 'Metric (mm)'} | Kerf: ${formatDimension(safeKerf, state.unit)} | Sheets: ${result.summary.sheetsUsed} | Est. Cost: $${result.summary.totalCost.toFixed(2)}`;
+}
+
+function buildSheetSvg(sheet) {
+  const pad = 32;
+  const viewW = 900;
+  const scale = (viewW - pad * 2) / sheet.length;
+  const viewH = sheet.width * scale + pad * 2;
+
+  let rects = '';
+
+  // Subtle wood-grain horizontal lines
+  for (let y = pad + 18; y < viewH - pad; y += 22) {
+    rects += `<line x1="${pad}" y1="${y}" x2="${viewW - pad}" y2="${y}" stroke="#e5dccb" stroke-width="1" stroke-dasharray="14 8" />`;
+  }
+
+  // Usable offcuts (dashed green)
+  sheet.usableOffcuts.forEach((o) => {
+    const x = pad + o.x * scale;
+    const y = pad + o.y * scale;
+    const w = o.w * scale;
+    const h = o.h * scale;
+    rects += `
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#f0fdf4" fill-opacity="0.55" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="5 4" />
+      <text x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#166534">
+        Offcut ${formatDimension(o.w, state.unit)} × ${formatDimension(o.h, state.unit)}
+      </text>
+    `;
+  });
+
+  // Placed parts
+  sheet.placed.forEach((p) => {
+    const x = pad + p.x * scale;
+    const y = pad + p.y * scale;
+    const w = p.w * scale;
+    const h = p.h * scale;
+    const color = PALETTE[p.colorIndex % PALETTE.length];
+    const dimLabel = `${formatDimension(p.w, state.unit)} × ${formatDimension(p.h, state.unit)}${p.rotated ? ' ↻' : ''}`;
+    const showText = w > 48 && h > 26;
+
+    rects += `
+      <g>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" stroke="#231f1a" stroke-width="1.5" />
+        ${showText ? `
+          <text x="${x + w / 2}" y="${y + h / 2 - 7}" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="700" fill="#1f1b16">${escapeHtml(p.label)}</text>
+          <text x="${x + w / 2}" y="${y + h / 2 + 9}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" fill="#443b30">${escapeHtml(dimLabel)}</text>
+        ` : ''}
+      </g>
+    `;
+  });
+
+  return `
+    <svg class="cut-svg" viewBox="0 0 ${viewW} ${viewH}" xmlns="http://www.w3.org/2000/svg">
+      <rect x="${pad}" y="${pad}" width="${viewW - pad * 2}" height="${viewH - pad * 2}" fill="#f7f2e7" stroke="#78716c" stroke-width="2" />
+      ${rects}
+      <text x="${viewW / 2}" y="18" text-anchor="middle" font-size="13" font-weight="600" fill="#57534e">
+        Length: ${formatDimension(sheet.length, state.unit)} (Grain Direction →)
+      </text>
+      <text x="16" y="${viewH / 2}" text-anchor="middle" font-size="13" font-weight="600" fill="#57534e" transform="rotate(-90 16 ${viewH / 2})">
+        Width: ${formatDimension(sheet.width, state.unit)}
+      </text>
+    </svg>
+  `;
+}
+
+/* ==================== 1D LINEAR BOARDS ==================== */
+
+function renderLinearInputs() {
+  const boardsEl = $('stockBoardsList');
+  boardsEl.innerHTML = '';
+  state.stockBoards.forEach((b, idx) => {
+    const row = document.createElement('div');
+    row.className = 'row-card';
+    row.innerHTML = `
+      <div class="row-top">
+        <input type="text" value="${escapeHtml(b.label)}" data-field="label" />
+        <label class="check-inline"><input type="checkbox" ${b.isOffcut ? 'checked' : ''} data-field="isOffcut" /> Scrap</label>
+        <button type="button" class="btn-danger-ghost">&times;</button>
+      </div>
+      <div class="row-fields row-fields-3">
+        <label>Length <input type="text" value="${escapeHtml(b.lengthRaw)}" data-field="lengthRaw" /></label>
+        <label>Qty <input type="number" min="1" value="${b.qty}" data-field="qty" /></label>
+        <label>Cost ($) <input type="number" min="0" step="0.5" value="${(Number(b.cost) || 0).toFixed(2)}" data-field="cost" /></label>
+      </div>
+    `;
+    row.querySelector('.btn-danger-ghost').addEventListener('click', () => {
+      if (state.stockBoards.length > 1) {
+        state.stockBoards.splice(idx, 1);
+        renderLinearInputs();
+        runLinearOptimization();
+      }
+    });
+    row.querySelectorAll('input').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const f = e.target.dataset.field;
+        if (f === 'isOffcut') b[f] = e.target.checked;
+        else if (f === 'qty' || f === 'cost') b[f] = Number(e.target.value) || 0;
+        else b[f] = e.target.value;
+        runLinearOptimization();
+      });
+    });
+    boardsEl.appendChild(row);
+  });
+
+  const cutsEl = $('linearCutsList');
+  cutsEl.innerHTML = '';
+  state.linearCuts.forEach((c, idx) => {
+    const row = document.createElement('div');
+    row.className = 'row-card';
+    row.innerHTML = `
+      <div class="row-top">
+        <input type="text" value="${escapeHtml(c.label)}" data-field="label" />
+        <button type="button" class="btn-danger-ghost">&times;</button>
+      </div>
+      <div class="row-fields row-fields-2">
+        <label>Length <input type="text" value="${escapeHtml(c.lengthRaw)}" data-field="lengthRaw" /></label>
+        <label>Qty <input type="number" min="1" value="${c.qty}" data-field="qty" /></label>
+      </div>
+    `;
+    row.querySelector('.btn-danger-ghost').addEventListener('click', () => {
+      state.linearCuts.splice(idx, 1);
+      renderLinearInputs();
+      runLinearOptimization();
+    });
+    row.querySelectorAll('input').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const f = e.target.dataset.field;
+        c[f] = f === 'qty' ? Math.max(1, parseInt(e.target.value, 10) || 1) : e.target.value;
+        runLinearOptimization();
+      });
+    });
+    cutsEl.appendChild(row);
+  });
+}
+
+function runLinearOptimization() {
+  const kerf = parseDimension(state.kerfRaw, state.unit);
+  const safeKerf = Number.isFinite(kerf) ? kerf : (state.unit === 'mm' ? 3.2 : 0.125);
+
+  const boards = state.stockBoards
+    .map((b) => ({ ...b, length: parseDimension(b.lengthRaw, state.unit) }))
+    .filter((b) => Number.isFinite(b.length));
+
+  const cuts = state.linearCuts
+    .map((c) => ({ ...c, length: parseDimension(c.lengthRaw, state.unit) }))
+    .filter((c) => Number.isFinite(c.length));
+
+  const result = optimizeLinearCuts({ cuts, stockBoards: boards, kerf: safeKerf });
+
+  $('linearSummary').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Boards Used</div><div class="kpi-val">${result.summary.boardsUsed}</div></div>
+    <div class="kpi"><div class="kpi-label">Cuts Placed</div><div class="kpi-val">${result.summary.placedCuts} / ${result.summary.totalCuts}</div></div>
+    <div class="kpi"><div class="kpi-label">Waste</div><div class="kpi-val">${result.summary.wastePct.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="kpi-label">Est. Cost</div><div class="kpi-val">$${result.summary.totalCost.toFixed(2)}</div></div>
+  `;
+
+  const unplacedEl = $('linearUnplaced');
+  if (result.unplaced.length > 0) {
+    unplacedEl.classList.remove('hidden');
+    unplacedEl.innerHTML = `<strong>${result.unplaced.length} cut(s) did not fit</strong> on available boards.`;
+  } else {
+    unplacedEl.classList.add('hidden');
+  }
+
+  const diagEl = $('linearDiagrams');
+  diagEl.innerHTML = '';
+  result.boards.forEach((b) => {
+    const viewW = 900;
+    const pad = 16;
+    const scale = (viewW - pad * 2) / b.length;
+    let segments = '';
+    b.cuts.forEach((c) => {
+      const x = pad + c.start * scale;
+      const w = c.length * scale;
+      const color = PALETTE[c.colorIndex % PALETTE.length];
+      segments += `
+        <rect x="${x}" y="12" width="${w}" height="46" fill="${color}" stroke="#231f1a" stroke-width="1.5" />
+        ${w > 40 ? `<text x="${x + w / 2}" y="31" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f1b16">${escapeHtml(c.label)}</text>
+        <text x="${x + w / 2}" y="47" text-anchor="middle" font-size="11" fill="#443b30">${escapeHtml(formatDimension(c.length, state.unit))}</text>` : ''}
+      `;
+    });
+    const card = document.createElement('div');
+    card.className = 'sheet-card';
+    card.innerHTML = `
+      <div class="sheet-card-head">
+        <h3>#${b.index}: ${escapeHtml(b.label)}</h3>
+        <div class="sheet-meta">Length: ${formatDimension(b.length, state.unit)} · Remaining: ${formatDimension(b.remaining, state.unit)}</div>
+      </div>
+      <svg class="cut-svg" viewBox="0 0 ${viewW} 70" xmlns="http://www.w3.org/2000/svg">
+        <rect x="${pad}" y="12" width="${viewW - pad * 2}" height="46" fill="#f7f2e7" stroke="#78716c" stroke-width="1.5" />
+        ${segments}
+      </svg>
+    `;
+    diagEl.appendChild(card);
+  });
+}
+
+/* ==================== BOARD-FOOT & COST ==================== */
+
+function renderBfInputs() {
+  const list = $('bfRows');
+  list.innerHTML = '';
+  state.bfRows.forEach((r, idx) => {
+    const row = document.createElement('div');
+    row.className = 'bf-row';
+    row.innerHTML = `
+      <label>Lumber Type <input type="text" value="${escapeHtml(r.label)}" data-field="label" placeholder="e.g. White Oak, Walnut" /></label>
+      <label>Thickness
+        <select data-field="thicknessIn">
+          <option value="1" ${r.thicknessIn === 1 ? 'selected' : ''}>4/4 (1")</option>
+          <option value="1.25" ${r.thicknessIn === 1.25 ? 'selected' : ''}>5/4 (1.25")</option>
+          <option value="1.5" ${r.thicknessIn === 1.5 ? 'selected' : ''}>6/4 (1.5")</option>
+          <option value="2" ${r.thicknessIn === 2 ? 'selected' : ''}>8/4 (2")</option>
+        </select>
+      </label>
+      <label>Width <input type="text" value="${escapeHtml(r.widthRaw)}" data-field="widthRaw" /></label>
+      <label>Length <input type="text" value="${escapeHtml(r.lengthRaw)}" data-field="lengthRaw" /></label>
+      <label>Qty <input type="number" min="1" value="${r.qty}" data-field="qty" /></label>
+      <label>$ / BF <input type="number" min="0" step="0.5" value="${(Number(r.pricePerBf) || 0).toFixed(2)}" data-field="pricePerBf" /></label>
+      <button type="button" class="btn-danger-ghost no-print">&times;</button>
+    `;
+    row.querySelector('.btn-danger-ghost').addEventListener('click', () => {
+      state.bfRows.splice(idx, 1);
+      renderBfInputs();
+      runBfCalculation();
+    });
+    row.querySelectorAll('input, select').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const f = e.target.dataset.field;
+        if (f === 'thicknessIn' || f === 'qty' || f === 'pricePerBf') r[f] = Number(e.target.value) || 0;
+        else r[f] = e.target.value;
+        runBfCalculation();
+      });
+    });
+    list.appendChild(row);
+  });
+}
+
+function runBfCalculation() {
+  let netBf = 0;
+  let lumberCost = 0;
+  state.bfRows.forEach((r) => {
+    const w = parseDimension(r.widthRaw, 'in');
+    const l = parseDimension(r.lengthRaw, 'in');
+    const bf = calcBoardFeet(r.thicknessIn, w, l, 'in') * (r.qty || 1);
+    netBf += bf;
+    lumberCost += bf * (r.pricePerBf || 0);
+  });
+  const wasteMult = 1 + (Number(state.bfWastePct) || 0) / 100;
+  const grossBf = netBf * wasteMult;
+  const grossLumberCost = lumberCost * wasteMult;
+  const totalProject = grossLumberCost + (Number(state.bfHardwareCost) || 0);
+
+  $('bfSummary').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Net Board Feet</div><div class="kpi-val">${netBf.toFixed(2)} BF</div></div>
+    <div class="kpi"><div class="kpi-label">Order Total (w/ ${state.bfWastePct}% Waste)</div><div class="kpi-val">${grossBf.toFixed(2)} BF</div></div>
+    <div class="kpi"><div class="kpi-label">Lumber Cost</div><div class="kpi-val">$${grossLumberCost.toFixed(2)}</div></div>
+    <div class="kpi"><div class="kpi-label">Total Project Est.</div><div class="kpi-val">$${totalProject.toFixed(2)}</div></div>
+  `;
+}
+
+/* ==================== PRESETS & EVENTS ==================== */
+
+function applyPreset(name) {
+  if (!name) return;
+  if (name === 'bookshelf') {
+    state.activeTab = 'sheet';
+    state.stockSheets = [
+      { id: uid('s'), label: '3/4" Birch Plywood', lengthRaw: '96"', widthRaw: '48"', qty: 1, cost: 72, isOffcut: false },
+    ];
+    state.parts = [
+      { id: uid('p'), label: 'Side Panels', lengthRaw: '48"', widthRaw: '12"', qty: 2, grain: 'length', edgeTop: false, edgeBottom: false, edgeLeft: true, edgeRight: false },
+      { id: uid('p'), label: 'Shelves', lengthRaw: '34 1/2"', widthRaw: '11 3/4"', qty: 3, grain: 'length', edgeTop: true, edgeBottom: false, edgeLeft: false, edgeRight: false },
+      { id: uid('p'), label: 'Top & Bottom', lengthRaw: '36"', widthRaw: '12"', qty: 2, grain: 'length', edgeTop: true, edgeBottom: false, edgeLeft: false, edgeRight: false },
+      { id: uid('p'), label: 'Toe Kick', lengthRaw: '34 1/2"', widthRaw: '4"', qty: 1, grain: 'none', edgeTop: false, edgeBottom: false, edgeLeft: false, edgeRight: false },
+    ];
+  } else if (name === 'cabinet') {
+    state.activeTab = 'sheet';
+    state.stockSheets = [
+      { id: uid('s'), label: 'Shop Offcut 3/4"', lengthRaw: '48"', widthRaw: '32"', qty: 1, cost: 0, isOffcut: true },
+      { id: uid('s'), label: '3/4" Maple Ply', lengthRaw: '96"', widthRaw: '48"', qty: 2, cost: 85, isOffcut: false },
+    ];
+    state.parts = [
+      { id: uid('p'), label: 'Cabinet Sides', lengthRaw: '34 1/2"', widthRaw: '24"', qty: 2, grain: 'length', edgeTop: false, edgeBottom: false, edgeLeft: true, edgeRight: false },
+      { id: uid('p'), label: 'Bottom Deck', lengthRaw: '28 1/2"', widthRaw: '23 1/4"', qty: 1, grain: 'none', edgeTop: true, edgeBottom: false, edgeLeft: false, edgeRight: false },
+      { id: uid('p'), label: 'Adj. Shelf', lengthRaw: '28 1/4"', widthRaw: '22"', qty: 1, grain: 'length', edgeTop: true, edgeBottom: false, edgeLeft: false, edgeRight: false },
+      { id: uid('p'), label: 'Door Panels', lengthRaw: '29 3/4"', widthRaw: '14 7/8"', qty: 2, grain: 'length', edgeTop: true, edgeBottom: true, edgeLeft: true, edgeRight: true },
+    ];
+  } else if (name === 'workbench') {
+    state.activeTab = 'linear';
+    state.stockBoards = [
+      { id: uid('b'), label: '2×4×8\' SPF', lengthRaw: '96"', qty: 10, cost: 4.5, isOffcut: false },
+    ];
+    state.linearCuts = [
+      { id: uid('c'), label: 'Legs', lengthRaw: '34 1/2"', qty: 4 },
+      { id: uid('c'), label: 'Long Rails', lengthRaw: '68"', qty: 4 },
+      { id: uid('c'), label: 'Cross Braces', lengthRaw: '27"', qty: 6 },
+    ];
+  }
+  switchTab(state.activeTab);
+  renderAll();
+}
+
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${tabName}`));
+}
+
+/**
+ * Download a self-contained offline HTML copy of WoodPro (for Pro users).
+ */
+async function downloadOfflineEdition() {
+  try {
+    // If already running as a standalone file without module script, serialize document directly
+    const isStandalone = !document.querySelector('script[type="module"][src="js/app.js"]');
+    let htmlOut = '';
+    if (isStandalone) {
+      htmlOut = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    } else {
+      const [htmlText, cssText, unitsText, packerText, licenseText, appText] = await Promise.all([
+        fetch('index.html').then((r) => r.text()),
+        fetch('styles.css').then((r) => r.text()),
+        fetch('js/units.js').then((r) => r.text()),
+        fetch('js/packer.js').then((r) => r.text()),
+        fetch('js/license.js').then((r) => r.text()),
+        fetch('js/app.js').then((r) => r.text()),
+      ]);
+
+      const stripModuleSyntax = (src) =>
+        src
+          .replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+          .replace(/^export\s+/gm, '');
+
+      const combinedJs = [unitsText, packerText, licenseText, appText]
+        .map(stripModuleSyntax)
+        .join('\n\n');
+
+      htmlOut = htmlText
+        .replace('<link rel="stylesheet" href="styles.css" />', `<style>\n${cssText}\n</style>`)
+        .replace('<script type="module" src="js/app.js"></script>', `<script>\n(() => {\n${combinedJs}\n})();\n</script>`);
+    }
+
+    const blob = new Blob([htmlOut], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'WoodPro-CutList-Offline.html';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (err) {
+    alert('Could not package offline file from local disk. Host over HTTP or run build_offline.py.');
+  }
+}
+
+function bindEvents() {
+  // Unit toggle
+  document.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextUnit = btn.dataset.unit;
+      if (nextUnit === state.unit) return;
+      const oldUnit = state.unit;
+      state.unit = nextUnit;
+
+      // Convert kerf & displayed dimensions cleanly
+      const k = parseDimension(state.kerfRaw, oldUnit);
+      if (Number.isFinite(k)) {
+        const converted = convertUnit(k, oldUnit, nextUnit);
+        state.kerfRaw = nextUnit === 'mm' ? `${converted.toFixed(1)}` : formatDimension(converted, 'in', 32);
+        $('kerfInput').value = state.kerfRaw;
+      }
+
+      const convRaw = (raw) => {
+        const val = parseDimension(raw, oldUnit);
+        if (!Number.isFinite(val)) return raw;
+        const c = convertUnit(val, oldUnit, nextUnit);
+        return nextUnit === 'mm' ? `${Math.round(c)}` : formatDimension(c, 'in', 16);
+      };
+
+      state.stockSheets.forEach((s) => { s.lengthRaw = convRaw(s.lengthRaw); s.widthRaw = convRaw(s.widthRaw); });
+      state.parts.forEach((p) => { p.lengthRaw = convRaw(p.lengthRaw); p.widthRaw = convRaw(p.widthRaw); });
+      state.stockBoards.forEach((b) => { b.lengthRaw = convRaw(b.lengthRaw); });
+      state.linearCuts.forEach((c) => { c.lengthRaw = convRaw(c.lengthRaw); });
+
+      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.unit === nextUnit));
+      renderAll();
+    });
+  });
+
+  $('kerfInput').addEventListener('change', (e) => {
+    state.kerfRaw = e.target.value;
+    runSheetOptimization();
+    runLinearOptimization();
+  });
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  $('presetSelect').addEventListener('change', (e) => {
+    applyPreset(e.target.value);
+    e.target.value = '';
+  });
+
+  $('btnAddSheet').addEventListener('click', () => {
+    state.stockSheets.push({
+      id: uid('s'),
+      label: 'Plywood Sheet',
+      lengthRaw: state.unit === 'mm' ? '2440' : '96"',
+      widthRaw: state.unit === 'mm' ? '1220' : '48"',
+      qty: 1,
+      cost: 70,
+      isOffcut: false,
+    });
+    renderSheetInputs();
+    runSheetOptimization();
+  });
+
+  $('btnAddPart').addEventListener('click', () => {
+    state.parts.push({
+      id: uid('p'),
+      label: `Part ${state.parts.length + 1}`,
+      lengthRaw: state.unit === 'mm' ? '600' : '24"',
+      widthRaw: state.unit === 'mm' ? '300' : '12"',
+      qty: 1,
+      grain: 'none',
+      edgeTop: false,
+      edgeBottom: false,
+      edgeLeft: false,
+      edgeRight: false,
+    });
+    renderSheetInputs();
+    runSheetOptimization();
+  });
+
+  $('btnAddBoard').addEventListener('click', () => {
+    state.stockBoards.push({
+      id: uid('b'),
+      label: '2×4×8\'',
+      lengthRaw: state.unit === 'mm' ? '2440' : '96"',
+      qty: 4,
+      cost: 4.5,
+      isOffcut: false,
+    });
+    renderLinearInputs();
+    runLinearOptimization();
+  });
+
+  $('btnAddLinearCut').addEventListener('click', () => {
+    state.linearCuts.push({
+      id: uid('c'),
+      label: `Cut ${state.linearCuts.length + 1}`,
+      lengthRaw: state.unit === 'mm' ? '900' : '36"',
+      qty: 2,
+    });
+    renderLinearInputs();
+    runLinearOptimization();
+  });
+
+  $('btnAddBfRow').addEventListener('click', () => {
+    state.bfRows.push({
+      id: uid('bf'),
+      label: 'White Oak (4/4)',
+      thicknessIn: 1.0,
+      widthRaw: '6"',
+      lengthRaw: '96"',
+      qty: 2,
+      pricePerBf: 8.5,
+    });
+    renderBfInputs();
+    runBfCalculation();
+  });
+
+  $('bfWastePct').addEventListener('change', (e) => {
+    state.bfWastePct = Number(e.target.value) || 0;
+    runBfCalculation();
+  });
+  $('bfHardwareCost').addEventListener('change', (e) => {
+    state.bfHardwareCost = Number(e.target.value) || 0;
+    runBfCalculation();
+  });
+
+  // Print
+  $('btnPrint').addEventListener('click', () => {
+    if (!state.isPro) {
+      $('proModal').classList.remove('hidden');
+      return;
+    }
+    window.print();
+  });
+
+  // Pro Modal
+  const openModal = () => $('proModal').classList.remove('hidden');
+  $('btnProStatus').addEventListener('click', openModal);
+  $('btnBannerUnlock').addEventListener('click', openModal);
+  $('btnCloseModal').addEventListener('click', () => $('proModal').classList.add('hidden'));
+  $('proModal').addEventListener('click', (e) => {
+    if (e.target === $('proModal')) $('proModal').classList.add('hidden');
+  });
+
+  $('btnActivateKey').addEventListener('click', () => {
+    const val = $('licenseKeyInput').value;
+    const errEl = $('licenseError');
+    if (verifyLicenseCode(val)) {
+      saveLicense(val);
+      state.isPro = true;
+      state.proCode = val.trim().toUpperCase();
+      errEl.classList.add('hidden');
+      updateProUI();
+      renderAll();
+    } else {
+      errEl.textContent = 'Invalid code. Check the WOOD-XXXX-XXXX-XXXX code from your purchase email.';
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  $('btnDeactivateKey').addEventListener('click', () => {
+    clearLicense();
+    state.isPro = false;
+    state.proCode = null;
+    updateProUI();
+    renderAll();
+  });
+
+  $('btnOfflineDownload').addEventListener('click', downloadOfflineEdition);
+  $('btnModalDownloadOffline').addEventListener('click', downloadOfflineEdition);
+}
+
+// Boot
+initLicense();
+bindEvents();
+renderAll();
+})();
+</script>
+</body>
+</html>
